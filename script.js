@@ -1140,7 +1140,7 @@ async function loadKeywordViews() {
     { id: "1y", label: "1 年", unit: "月", buckets: monthBuckets(latest, 12) },
   ];
 
-  const items = usable.map(({ keyword, article, views }) => {
+  const measured = usable.map(({ keyword, article, views }) => {
     // 記事の記録が途中から始まる言葉は、それより前（始まりを含む区切りも）を 0 にせず空欄にする
     const firstRecord = Math.min(...[...views.keys()].map(parseDay));
     const startsLate = firstRecord > requestedFrom + 7 * DAY_MS;
@@ -1165,6 +1165,10 @@ async function loadKeywordViews() {
       change: previous > 0 ? Math.round(((value - previous) / previous) * 100) : null,
     };
   });
+
+  // 記事の記録が直近の週の途中から始まる言葉は、1 週間分の値がないので出さない
+  const items = measured.filter((item) => item.value !== null);
+  if (items.length === 0) throw lastError ?? new Error("no data");
 
   // カードの上の行は、取れなかった言葉があるときだけ
   const missing = LIVE_KEYWORDS.length - items.length;
