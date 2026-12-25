@@ -742,6 +742,9 @@ function renderHistoryTable(trend) {
 // 最後にグラフを描いた幅。隠れている間は 0
 let chartWidth = 0;
 
+// 8 本の線が詰まらないように、グラフを高くする画面の幅。グラフの幅で決めると、高さでスクロールバーが出入りするたびに幅が変わり、描き直しが止まらない
+const tallChart = window.matchMedia("(min-width: 590px)");
+
 function renderChart() {
   const key = listKey();
   const trend = getTrend(key);
@@ -755,8 +758,7 @@ function renderChart() {
   if (width === 0) return; // 非表示のときは描かない
   chartWidth = width;
 
-  // 8 本の線が詰まらないように、広い幅は高くする
-  const height = width >= 520 ? 360 : 300;
+  const height = tallChart.matches ? 360 : 300;
   const plotted = series.flatMap((item) => item.values.filter((value) => value !== null));
   const toScale = trend.countAxis || trend.fromZero ? getCountScale : getScale;
   const scale = trend.ratioAxis ? getRatioScale(plotted) : toScale(plotted);
