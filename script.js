@@ -225,6 +225,13 @@ function getViewId(key) {
 }
 const getView = (key) => LISTS[key]?.views?.[getViewId(key)];
 
+// アイコンのボタンの、吹き出しと読み上げの名前、選択中かどうか
+function setIconButton(button, name, pressed) {
+  button.setAttribute("aria-label", name);
+  button.dataset.tip = name;
+  button.setAttribute("aria-pressed", String(pressed));
+}
+
 // 内容の切り替えのアイコン（SVG は index.html）。カードの題を、吹き出しと読み上げの名前に使う
 function renderIconSwitch(key) {
   const current = getViewId(key);
@@ -234,10 +241,7 @@ function renderIconSwitch(key) {
     // 同じアイコンを使うタブは、data-for に並べる
     button.hidden = !button.dataset.for.split(" ").includes(key);
     if (button.hidden) return;
-    const { title } = LISTS[key].views[button.dataset.value];
-    button.setAttribute("aria-label", title);
-    button.dataset.tip = title;
-    button.setAttribute("aria-pressed", String(button.dataset.value === current));
+    setIconButton(button, LISTS[key].views[button.dataset.value].title, button.dataset.value === current);
   });
 }
 
@@ -934,10 +938,14 @@ function renderChart() {
     showLegendValues(trend, last);
   }
 
+  const clampIndex = (index) => Math.min(last, Math.max(0, index));
+  // マウスの横の位置を、年や週の番号（小数）にする
+  const indexAt = (event) => ((event.clientX - svg.getBoundingClientRect().left - margin.left) / plotWidth) * last;
+
   // マウスの下の線の名前。どの線からも 12px より離れていれば null
   function findLine(event) {
-    const box = svg.getBoundingClientRect();
-    const position = Math.min(last, Math.max(0, ((event.clientX - box.left - margin.left) / plotWidth) * last));
+    const pointerY = event.clientY - svg.getBoundingClientRect().top;
+    const position = clampIndex(indexAt(event));
     const from = Math.floor(position);
     const to = Math.ceil(position);
     let found = null;
@@ -945,7 +953,7 @@ function renderChart() {
     series.forEach((item) => {
       if (item.values[from] === null || item.values[to] === null) return;
       const lineY = y(item.values[from]) + (y(item.values[to]) - y(item.values[from])) * (position - from);
-      const distance = Math.abs(lineY - (event.clientY - box.top));
+      const distance = Math.abs(lineY - pointerY);
       if (distance > nearest) return;
       found = item.name;
       nearest = distance;
@@ -954,9 +962,7 @@ function renderChart() {
   }
 
   function showNearest(event) {
-    const offset = event.clientX - svg.getBoundingClientRect().left - margin.left;
-    const index = Math.round((offset / plotWidth) * last);
-    showPoint(Math.min(last, Math.max(0, index)));
+    showPoint(clampIndex(Math.round(indexAt(event))));
     // 線の上にマウスがあるときは、その線を強調する（指では、下の名前を押して強調する）
     if (event.pointerType !== "mouse") return;
     // 右端の名前は上下にずらすことがあるので、名前の上では、その名前の線にする
@@ -977,7 +983,7 @@ function renderChart() {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const step = event.key === "ArrowLeft" ? -1 : 1;
-    showPoint(Math.min(last, Math.max(0, activeIndex + step)), true);
+    showPoint(clampIndex(activeIndex + step), true);
   });
 
   elements.chart.replaceChildren(svg, pill);
@@ -1092,7 +1098,7 @@ async function loadKeywordViews() {
           .filter((item) => /^\d{10}$/.test(item.timestamp) && isCount(item.views))
           .map((item) => [item.timestamp.slice(0, 8), item.views]),
       );
-      if (views.size > 0) fetched.push({ keyword, views });
+      if (views.size > 0) fetched.push({ keyword, article, views });
     } catch (error) {
       lastError = error;
       if (isLimitError(error)) break;
@@ -1108,7 +1114,7 @@ async function loadKeywordViews() {
     { id: "1y", label: "1 年", unit: "月", buckets: monthBuckets(latest, 12) },
   ];
 
-  const items = fetched.map(({ keyword, views }) => {
+  const items = fetched.map(({ keyword, article, views }) => {
     // 記事の記録が途中から始まる言葉は、それより前（始まりを含む区切りも）を 0 にせず空欄にする
     const firstRecord = Math.min(...[...views.keys()].map(parseDay));
     const startsLate = firstRecord > requestedFrom + 7 * DAY_MS;
@@ -1126,7 +1132,7 @@ async function loadKeywordViews() {
       about: keyword.about,
       // グラフの色は、言葉ごとに固定する
       color: LIVE_KEYWORDS.indexOf(keyword) + 1,
-      link: `https://ja.wikipedia.org/wiki/${encodeURIComponent(keyword.article.replaceAll(" ", "_"))}`,
+      link: `https://ja.wikipedia.org/wiki/${article}`,
       history,
       counts,
       value,
@@ -1246,10 +1252,7 @@ function renderCardView(key) {
   // 順位と推移のアイコン。各表示のカードの題を、吹き出しと読み上げの名前に使う
   [...elements.viewToggle.children].forEach((button) => {
     const isHistory = button.dataset.value === "history";
-    const name = isHistory ? trend.title : elements.rankingTitle.textContent;
-    button.setAttribute("aria-label", name);
-    button.dataset.tip = name;
-    button.setAttribute("aria-pressed", String(isHistory === showHistory));
+    setIconButton(button, isHistory ? trend.title : elements.rankingTitle.textContent, isHistory === showHistory);
   });
   elements.legendNote.textContent = trend.legendNote;
   elements.legendNote.hidden = !trend.legendNote;
