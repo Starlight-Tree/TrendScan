@@ -1082,6 +1082,27 @@ const sumViews = (views, { from, to }) =>
     0,
   );
 
+// 1 つの記事名で開かれた、日ごとの閲覧数
+async function fetchViews(article, range) {
+  const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/ja.wikipedia.org/all-access/user/${article}/daily/${range}`;
+  const json = await fetchJson(url);
+  return new Map(
+    json.items
+      .filter((item) => /^\d{10}$/.test(item.timestamp) && isCount(item.views))
+      .map((item) => [item.timestamp.slice(0, 8), item.views]),
+  );
+}
+
+// 今の名前と旧い名前の閲覧数を、日ごとに足す。片方しかない終わりの日は、少なく見えるので使わない
+function mergeViews(views, formerViews) {
+  if (views.size === 0 || formerViews.size === 0) return new Map();
+  const end = [views, formerViews].map((map) => [...map.keys()].sort().at(-1)).sort()[0];
+  const days = [...new Set([...views.keys(), ...formerViews.keys()])].filter((day) => day <= end);
+  return new Map(days.map((day) => [day, (views.get(day) ?? 0) + (formerViews.get(day) ?? 0)]));
+}
+
+const encodeArticle = (name) => encodeURIComponent(name.replaceAll(" ", "_"));
+
 async function loadKeywordViews() {
   const now = Date.now();
   // 「1 年」で 12 か月分がそろうように、13 か月前の月の初めから取る
@@ -1093,15 +1114,11 @@ async function loadKeywordViews() {
 
   // Wikimedia の案内に合わせて、1 件ずつ順番に取得する
   for (const keyword of LIVE_KEYWORDS) {
-    const article = encodeURIComponent(keyword.article.replaceAll(" ", "_"));
-    const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/ja.wikipedia.org/all-access/user/${article}/daily/${range}`;
+    const article = encodeArticle(keyword.article);
     try {
-      const json = await fetchJson(url);
-      const views = new Map(
-        json.items
-          .filter((item) => /^\d{10}$/.test(item.timestamp) && isCount(item.views))
-          .map((item) => [item.timestamp.slice(0, 8), item.views]),
-      );
+      let views = await fetchViews(article, range);
+      // 旧い名前の分が取れなければ、少ない数を出さずに、この言葉を取得できなかったことにする
+      if (keyword.formerArticle) views = mergeViews(views, await fetchViews(encodeArticle(keyword.formerArticle), range));
       if (views.size > 0) fetched.push({ keyword, article, views });
     } catch (error) {
       lastError = error;

@@ -310,11 +310,13 @@ const NEWS_LIST = {
   ],
 };
 
-// キーワード（日本語版 Wikipedia の閲覧数を取得する）。article は記事名、about は言葉の説明
+// キーワード（日本語版 Wikipedia の閲覧数を取得する）。article は記事名、about は言葉の説明。
+// formerArticle は、名前が変わった記事の旧い名前（今は転送）。API は開かれた名前ごとの数を返すので、両方を取得して足す
 const LIVE_KEYWORDS = [
   {
     title: "生成AI",
-    article: "生成的人工知能",
+    article: "生成AI",
+    formerArticle: "生成的人工知能",
     about: {
       text: "生成 AI は、文章・画像・動画・音楽などの新しいコンテンツを作る AI です。",
       source: { label: "AWS の解説（言葉の説明）", url: "https://aws.amazon.com/what-is/generative-ai/" },
