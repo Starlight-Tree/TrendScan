@@ -281,7 +281,8 @@ button {
 .app-sidebar[data-open='true'] .menu-popup { top: auto; right: 0; bottom: calc(100% + 0.35rem); left: 0; width: auto; }
 
 .app-narrow-bar, .app-scrim { display: none; }
-@media (max-width: 1023px) {
+/* 表示倍率によっては幅が小数になる。どちらの幅の指定からも漏れないように、狭い側は .98px まで含める（ほかの幅も同じ） */
+@media (max-width: 1023.98px) {
   .app-narrow-bar { display: flex; align-items: center; min-height: 44px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--border); }
   .app-narrow-bar .app-icon-btn, .app-sidebar .app-icon-btn { width: 44px; height: 44px; }
   .app-scrim { display: block; position: fixed; z-index: 39; inset: 0; padding: 0; border: 0; background: var(--scrim); }
@@ -556,7 +557,7 @@ button {
 }
 
 /* 狭い幅で題が 2 行になっても、ボタンの位置が変わらない高さにする */
-@media (max-width: 640px) {
+@media (max-width: 640.98px) {
   .panel-head {
     min-height: 54px;
   }
@@ -1068,7 +1069,7 @@ th {
   color: var(--primary);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640.98px) {
   .news-panel {
     gap: 10px;
     padding: 8px;
@@ -1096,7 +1097,7 @@ th {
 }
 
 /* 狭い幅 */
-@media (max-width: 640px) {
+@media (max-width: 640.98px) {
   .panel {
     padding: 14px;
   }
@@ -1138,7 +1139,7 @@ th {
 }
 
 /* 世界の国ごとの表は列が 4 つあるので、375px 未満は左右の余白を詰めて、文字を少し小さくする */
-@media (max-width: 374px) {
+@media (max-width: 374.98px) {
   .ranking.ranking--world th,
   .ranking.ranking--world td {
     padding-right: 2px;
@@ -1153,7 +1154,7 @@ th {
 }
 
 /* キーワードなどの順位の表は、語の途中で折り返さないように余白を詰める（375px 未満は折り返す） */
-@media (min-width: 375px) and (max-width: 640px) {
+@media (min-width: 375px) and (max-width: 640.98px) {
   .ranking--score.ranking--list th,
   .ranking--score.ranking--list td {
     padding-right: 3px;
