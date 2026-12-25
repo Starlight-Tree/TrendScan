@@ -866,8 +866,10 @@ function renderChart() {
   // 点は、年や週を選んだときだけ出す
   const lines = createSvg("g");
   svg.append(lines);
-  const labelY = spreadLabels(series.map((item) => y(item.values[last])), margin.top, margin.top + plotHeight);
-  series.forEach((item, seriesIndex) => {
+  // 最後の値がないものは、右端に名前を出さない（null のまま計算すると 0 の位置になる）
+  const labelled = series.filter((item) => item.values[last] !== null);
+  const labelY = spreadLabels(labelled.map((item) => y(item.values[last])), margin.top, margin.top + plotHeight);
+  series.forEach((item) => {
     const group = createSvg("g", { class: "series", "data-series": item.name });
     // null は提供前の年（先頭にだけある）。その年は線を引かない
     const points = item.values.flatMap((value, index) => (value === null ? [] : [`${x(index)},${y(value)}`]));
@@ -883,18 +885,19 @@ function renderChart() {
     );
     // 値が最新の 1 つだけのものは線にならないので、点を打つ
     if (points.length === 1) group.append(createDot(x(last), y(item.values[last]), item));
-    if (showEndLabels) {
+    if (showEndLabels && labelled.includes(item)) {
+      const nameY = labelY[labelled.indexOf(item)];
       // ずらした名前と線の右端を、細い点線でつなぐ
       const link = createSvg("line", {
         x1: x(last) + 3,
         y1: y(item.values[last]),
         x2: x(last) + 13,
-        y2: labelY[seriesIndex],
+        y2: nameY,
         stroke: seriesColor(item),
         "stroke-width": 1,
         "stroke-dasharray": "2 2",
       });
-      const label = createSvg("text", { x: x(last) + 16, y: labelY[seriesIndex] + 4, class: "end-label" });
+      const label = createSvg("text", { x: x(last) + 16, y: nameY + 4, class: "end-label" });
       label.textContent = item.name;
       group.append(link, label);
     }
