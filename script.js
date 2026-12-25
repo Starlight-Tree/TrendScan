@@ -907,10 +907,14 @@ function renderChart() {
   // 選んでいる年や週の名前。値は下の凡例に出す
   const pill = createElement("div", "chart-pill");
   pill.hidden = true;
-  let activeIndex = last;
+  // 幅が変わって描き直すときは、グラフにあるキーボードの位置と、選んでいた年や週を引き継ぐ
+  const previousSvg = elements.chart.querySelector("svg");
+  const focused = previousSvg !== null && previousSvg === document.activeElement;
+  let activeIndex = focused ? Number(previousSvg.dataset.active) : last;
 
   function showPoint(index, announce = false) {
     activeIndex = index;
+    svg.dataset.active = index;
 
     crosshair.setAttribute("x1", x(index));
     crosshair.setAttribute("x2", x(index));
@@ -998,6 +1002,7 @@ function renderChart() {
 
   elements.chart.replaceChildren(svg, pill);
   applyFocus();
+  if (focused) svg.focus({ preventScroll: true });
 }
 
 /* ---------- 実データの取得 ---------- */
