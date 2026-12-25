@@ -57,6 +57,8 @@
   const openButton = $("#sidebar-open");
   const drawerOpener = $("#drawer-open");
   const scrim = $(".app-scrim");
+  // 重ねて開いている間、キーボードでも操作できないようにする所（幕の下）
+  const behind = document.querySelectorAll(".skip-link, .app-narrow-bar, .app__column");
   let open = true;
   let drawerOpen = false;
 
@@ -70,6 +72,7 @@
     closeButton.hidden = rail;
     openButton.hidden = !rail;
     scrim.hidden = !drawerOpen;
+    behind.forEach((element) => (element.inert = drawerOpen));
     drawerOpener.setAttribute("aria-expanded", String(drawerOpen));
   }
 
@@ -99,7 +102,8 @@
   railOpen.addEventListener("click", () => toggle(true));
   drawerOpener.addEventListener("click", openDrawer);
   scrim.addEventListener("click", () => closeDrawer(true));
-  sidebar.addEventListener("keydown", (event) => {
+  // 何もない所を押すとフォーカスがパネルの外へ出るので、ページ全体で受ける
+  document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !drawerOpen) return;
     if (event.target.closest('[role="menu"]')) return;
     event.preventDefault();
