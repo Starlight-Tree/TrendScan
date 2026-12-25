@@ -1043,14 +1043,20 @@ function describeRiser(riser, leaders) {
   if (!riser) return "前の週より閲覧数が伸びた言葉はありません。";
   const { title, value, change, history, about } = riser;
   if (leaders.includes(riser)) return `前の週からの伸びが最も大きいのも「${title}」です。${about.text}`;
-  return `前の週からの伸びが最も大きいのは「${title}」で、${formatNumber(history.at(-2))} 回から ${formatNumber(value)} 回へ ${formatNumber(change)}% 増えました。${about.text}`;
+  // 丸めて 0% になる増加と、前の週が 0 回のときは、回数だけを書く
+  const rate = change > 0 ? ` ${formatNumber(change)}% ` : "";
+  return `前の週からの伸びが最も大きいのは「${title}」で、${formatNumber(history.at(-2))} 回から ${formatNumber(value)} 回へ${rate}増えました。${about.text}`;
 }
 
 // 解説の見出しと本文。数字は取得した値、言葉の説明は固定の文章で、増減の理由は書かない
 function describeKeywords(items, lastWeek) {
   const leaders = items.slice(0, 2);
   const [first, second] = leaders;
-  const [riser] = items.filter((item) => item.change > 0).sort((a, b) => b.change - a.change);
+  // 丸めた change ではなく、回数で比べる（前の週の記録がない言葉は除く）
+  const previousOf = (item) => item.history.at(-2);
+  const [riser] = items
+    .filter((item) => previousOf(item) !== null && item.value > previousOf(item))
+    .sort((a, b) => b.value / previousOf(b) - a.value / previousOf(a) || b.value - a.value);
   const heading = [`閲覧数の最多は「${first.title}」`, second && `次点は「${second.title}」`, riser && `伸びは「${riser.title}」`].filter(Boolean).join("、");
   const counts = leaders.map(({ title, value }) => `「${title}」が ${formatNumber(value)} 回`).join("、");
   // 取れなかった言葉があると、順位が変わることがある
