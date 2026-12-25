@@ -737,6 +737,9 @@ function renderHistoryTable(trend) {
   showLatestColumn();
 }
 
+// 最後にグラフを描いた幅。隠れている間は 0
+let chartWidth = 0;
+
 function renderChart() {
   const key = listKey();
   const trend = getTrend(key);
@@ -748,6 +751,7 @@ function renderChart() {
 
   const width = elements.chart.clientWidth;
   if (width === 0) return; // 非表示のときは描かない
+  chartWidth = width;
 
   // 8 本の線が詰まらないように、広い幅は高くする
   const height = width >= 520 ? 360 : 300;
@@ -1254,6 +1258,8 @@ function renderCardView(key) {
     const isHistory = button.dataset.value === "history";
     setIconButton(button, isHistory ? trend.title : elements.rankingTitle.textContent, isHistory === showHistory);
   });
+  // 凡例・表・グラフは、推移を出すときに作る
+  if (!showHistory) return;
   elements.legendNote.textContent = trend.legendNote;
   elements.legendNote.hidden = !trend.legendNote;
   renderLegend(key, trend);
@@ -1453,7 +1459,6 @@ elements.legend.addEventListener("focusin", (event) => {
 elements.legend.addEventListener("focusout", () => setHovered(null));
 
 // 幅が変わったら、グラフを描き直す
-let chartWidth = 0;
 new ResizeObserver(() => {
   const width = elements.chart.clientWidth;
   if (width === chartWidth) return;
