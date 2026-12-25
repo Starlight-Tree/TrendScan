@@ -6,21 +6,27 @@
 	"workspaceFolder": "/workspaces/TrendScan",
 	"workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/TrendScan,type=bind,consistency=cached",
 	"runArgs": ["--name", "trendscan-devcontainer", "--init", "--label", "local.ui.group=Devcontainers"],
-	// ホストで、コンテナの作成の前に実行される。専用ボリューム（無ければ作る。既にあれば何もしない）。
-	"initializeCommand": "docker volume create trendscan-claude-config >/dev/null",
+	// ホストで、コンテナの作成の前に実行される。専用ボリューム（無ければ作る。既にあれば何もしない）。handoff は、下のマウントの元（無いと作成に失敗する）。
+	"initializeCommand": "mkdir -p .claude/handoff && docker volume create trendscan-claude-config >/dev/null",
 	"features": {
 		"ghcr.io/devcontainers/features/node:2": { "version": "24" }
 	},
 	"mounts": [
 		// このプロジェクト専用。Claude Code の認証情報・履歴が、他のプロジェクトと混ざらない。
 		"source=trendscan-claude-config,target=/home/vscode/.claude,type=volume",
-		// コンテナの中から、ホストで承認なしに動くファイルを書き換えられないよう、次の 3 つは読み取り専用で重ねる。変更はホストで行う。
-		//   .devcontainer         : initializeCommand（ホストで実行される）
-		//   .git/hooks            : ホストの git が実行する
-		//   .claude/settings.json : ホストの Claude Code が読む（許可・フックの定義）
+		// コンテナの中から、ホストで承認なしに動くファイルを書き換えられないよう、次は読み取り専用で重ねる。変更はホストで行う。
+		//   .devcontainer : initializeCommand（ホストで実行される）
+		//   .git/hooks    : ホストの git が実行する
+		//   .git/config   : ホストの git が読む（core.hooksPath などで、実行するものを変えられる）
+		//   .claude       : ホストの Claude Code が読む（settings.local.json の追加も防ぐ）。handoff（引き継ぎの作業物）だけ書き込み可
 		"source=${localWorkspaceFolder}/.devcontainer,target=/workspaces/TrendScan/.devcontainer,type=bind,readonly",
+		// .git はコミットのために書き込み可。マウント先にしておくと、中から名前を変えて下の読み取り専用を外すことができない。
+		"source=${localWorkspaceFolder}/.git,target=/workspaces/TrendScan/.git,type=bind",
 		"source=${localWorkspaceFolder}/.git/hooks,target=/workspaces/TrendScan/.git/hooks,type=bind,readonly",
-		"source=${localWorkspaceFolder}/.claude/settings.json,target=/workspaces/TrendScan/.claude/settings.json,type=bind,readonly"
+		// ファイル 1 つのマウントなので、ホストで config が書き換わった後は、コンテナを再起動するまで中の内容が古いことがある。
+		"source=${localWorkspaceFolder}/.git/config,target=/workspaces/TrendScan/.git/config,type=bind,readonly",
+		"source=${localWorkspaceFolder}/.claude,target=/workspaces/TrendScan/.claude,type=bind,readonly",
+		"source=${localWorkspaceFolder}/.claude/handoff,target=/workspaces/TrendScan/.claude/handoff,type=bind"
 	],
 	"containerEnv": {
 		"TZ": "Asia/Tokyo",
