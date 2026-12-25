@@ -1337,6 +1337,8 @@ function restoreScreen() {
     state.section = tab.parentElement.dataset.group;
     state.tab[state.section] = saved.tab;
     if (saved.view === "history") state.view[saved.tab] = "history";
+    // 知らない id は、getViewId が最初のものにする
+    state.content[saved.tab] = saved.content;
   } catch {
     // 保存を使えない環境では、最初の画面を出す
   }
@@ -1345,7 +1347,7 @@ function restoreScreen() {
 function saveScreen() {
   const tab = listKey();
   try {
-    window.sessionStorage.setItem(SCREEN_KEY, JSON.stringify({ tab, view: state.view[tab] ?? "ranking" }));
+    window.sessionStorage.setItem(SCREEN_KEY, JSON.stringify({ tab, view: state.view[tab] ?? "ranking", content: state.content[tab] }));
   } catch {
     // 保存を使えない環境では、覚えない
   }
