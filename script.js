@@ -30,6 +30,8 @@ const BREAK_LOWER_SHARE = 2 / 3;
 const BREAK_MIN_GAP = 0.1;
 const BREAK_MIN_ZOOM = 1.5;
 const WEEKS = 8;
+// 言葉ごとの最新の日の違いを、反映の遅れとみなす日数。これより古い言葉は、取得できなかったことにする
+const MAX_LAG_DAYS = 3;
 const DAY_MS = 86400000;
 const SVG_NS = "http://www.w3.org/2000/svg";
 // ratioAxis の目盛り（伸び率の %）
@@ -1127,15 +1129,18 @@ async function loadKeywordViews() {
   }
   if (fetched.length === 0) throw lastError ?? new Error("no data");
 
-  // いちばん新しい日を基準に区切る。閲覧がない日は 0
-  const latest = Math.max(...fetched.flatMap(({ views }) => [...views.keys()].map(parseDay)));
+  // どの言葉もそろっている日を終わりにして区切る（まだ反映されていない日を 0 回にしない）。途中の、閲覧がない日は 0
+  const lastDays = fetched.map(({ views }) => Math.max(...[...views.keys()].map(parseDay)));
+  const oldest = Math.max(...lastDays) - MAX_LAG_DAYS * DAY_MS;
+  const usable = fetched.filter((_, index) => lastDays[index] >= oldest);
+  const latest = Math.min(...lastDays.filter((day) => day >= oldest));
   const periods = [
     { id: "8w", label: `${WEEKS} 週`, unit: "週", buckets: dayBuckets(latest, WEEKS, 7) },
     { id: "6m", label: "6 か月", unit: "2 週間", buckets: dayBuckets(latest, 13, 14) },
     { id: "1y", label: "1 年", unit: "月", buckets: monthBuckets(latest, 12) },
   ];
 
-  const items = fetched.map(({ keyword, article, views }) => {
+  const items = usable.map(({ keyword, article, views }) => {
     // 記事の記録が途中から始まる言葉は、それより前（始まりを含む区切りも）を 0 にせず空欄にする
     const firstRecord = Math.min(...[...views.keys()].map(parseDay));
     const startsLate = firstRecord > requestedFrom + 7 * DAY_MS;
