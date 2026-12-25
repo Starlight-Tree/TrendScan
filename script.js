@@ -1192,6 +1192,12 @@ async function loadKeywordViews() {
 
 const LOADERS = { keywords: loadKeywordViews };
 
+// 描き直すとメッセージが消えるので、キーボードの位置をカードの題に移す。また失敗したときは、メッセージに戻す
+function focusCard() {
+  const { cardMessage, rankingTitle, chartTitle } = elements;
+  [cardMessage, rankingTitle, chartTitle].find((element) => !element.hidden).focus();
+}
+
 // 取得中にもう一度呼ばれたら、同じ取得の完了を待つ
 function refreshLive(key) {
   const entry = liveData[key];
@@ -1211,7 +1217,10 @@ function refreshLive(key) {
     })
     .then(() => {
       if (listKey() !== key) return;
+      // 「もう一度読み込む」のあとは、フォーカスがメッセージにある
+      const focused = elements.cardMessage.contains(document.activeElement);
       render();
+      if (focused) focusCard();
       elements.status.textContent = entry.status === "ready" ? "データを表示しました。" : entry.message;
     });
   return entry.promise;
