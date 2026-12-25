@@ -744,6 +744,8 @@ th {
   height: 100%;
   border-radius: 999px;
   background: var(--score-bar);
+  /* 色を置き換える表示（forced-colors）でも、棒の色を残す */
+  forced-color-adjust: none;
 }
 
 .score-value {
@@ -856,6 +858,8 @@ th {
   width: 3px;
   height: 20px;
   border-radius: 2px;
+  /* 色を置き換える表示でも、線との対応が分かるように色を残す */
+  forced-color-adjust: none;
 }
 
 /* 値は名前のすぐ右に置く（右端にそろえると、隣の色の印のほうが近くなる） */
@@ -1173,5 +1177,15 @@ th {
   .ranking--score.ranking--list .name-cell a {
     word-break: keep-all;
     overflow-wrap: normal;
+  }
+}
+
+/* 色を置き換える表示（forced-colors）では背景の色が消えるので、選んでいるものを枠線で示す */
+@media (forced-colors: active) {
+  .app-rail-btn[aria-current='page'],
+  .menu-theme-option[aria-checked='true'],
+  .view-switch .icon-button[aria-pressed="true"],
+  .legend-button[aria-pressed="true"] {
+    border: 2px solid Highlight;
   }
 }
