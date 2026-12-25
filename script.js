@@ -22,6 +22,8 @@ const LISTS = {
 };
 
 const FETCH_TIMEOUT_MS = 10000;
+// 全部の言葉を取り終えるまでの上限。過ぎたら、取れた分だけを出す
+const LOAD_TIMEOUT_MS = 15000;
 // グラフの右端の名前どうしの、縦の間隔
 const LABEL_GAP = 14;
 // 縦軸を省くとき：波線の場所の高さ、下の段の割合、省くすき間（最大値に対する割合）、下の段の最小の拡大率
@@ -1000,9 +1002,10 @@ function renderChart() {
 
 /* ---------- 実データの取得 ---------- */
 
-async function fetchJson(url) {
+// deadline は、全体の待ち時間の終わり（performance.now() の時刻）
+async function fetchJson(url, deadline) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), Math.min(FETCH_TIMEOUT_MS, deadline - performance.now()));
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
@@ -1087,9 +1090,9 @@ const sumViews = (views, { from, to }) =>
   );
 
 // 1 つの記事名で開かれた、日ごとの閲覧数
-async function fetchViews(article, range) {
+async function fetchViews(article, range, deadline) {
   const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/ja.wikipedia.org/all-access/user/${article}/daily/${range}`;
-  const json = await fetchJson(url);
+  const json = await fetchJson(url, deadline);
   return new Map(
     json.items
       .filter((item) => /^\d{10}$/.test(item.timestamp) && isCount(item.views))
@@ -1113,16 +1116,18 @@ async function loadKeywordViews() {
   const today = new Date(now);
   const requestedFrom = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 13, 1);
   const range = `${toDay(requestedFrom)}/${toDay(now)}`;
+  const deadline = performance.now() + LOAD_TIMEOUT_MS;
   const fetched = [];
   let lastError = null;
 
   // Wikimedia の案内に合わせて、1 件ずつ順番に取得する
   for (const keyword of LIVE_KEYWORDS) {
+    if (performance.now() >= deadline) break;
     const article = encodeArticle(keyword.article);
     try {
-      let views = await fetchViews(article, range);
+      let views = await fetchViews(article, range, deadline);
       // 旧い名前の分が取れなければ、少ない数を出さずに、この言葉を取得できなかったことにする
-      if (keyword.formerArticle) views = mergeViews(views, await fetchViews(encodeArticle(keyword.formerArticle), range));
+      if (keyword.formerArticle) views = mergeViews(views, await fetchViews(encodeArticle(keyword.formerArticle), range, deadline));
       if (views.size > 0) fetched.push({ keyword, article, views });
     } catch (error) {
       lastError = error;
