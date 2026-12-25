@@ -438,9 +438,10 @@ function buildTable(key, data) {
       { label: LISTS[key].scoreLabel, className: "score-head" },
       ...(isKeywords ? [{ label: "前週比" }] : []),
     ],
-    rows: data.items.map((item, index) =>
+    rows: data.items.map((item) =>
       createRow(
-        createElement("td", "", index + 1),
+        // 多い順に並んでいるので、同じ値は同じ順位になる
+        createElement("td", "", data.items.findIndex(({ value }) => value === item.value) + 1),
         createNameCell({ name: item.title, link: item.link, hint: item.hint, sub: item.sub }),
         createScoreCell(formatNumber(item.value), (item.value / largest) * 100),
         ...(isKeywords ? [createDeltaCell(item.change, "%")] : []),
